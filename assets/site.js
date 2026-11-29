@@ -82,13 +82,13 @@
  }
  function homepage(list){
   const featured=[...list.filter(x=>x.featured),...list.filter(x=>!x.featured)].filter((p,i,a)=>a.findIndex(q=>q.slug===p.slug)===i);
-  const p=featured[0];
+  const p=list[0];
   $('heroGrid').innerHTML=p?'<a class="lead-card" href="'+storyUrl(p)+'">'+cover(p)+'<h2>'+esc(p.title)+'</h2>'+info(p)+'</a>':'<div class="front-empty"><span>धाराशिव टुडे</span><h2>जिल्ह्याच्या ताज्या बातम्या</h2><p>पहिली बातमी प्रकाशित झाल्यावर मुख्य बातमी येथे दिसेल.</p><a href="'+ROOT+'admin/">बातमी प्रसिद्ध करा →</a></div>';
-  $('headlineBrief').innerHTML=featured.slice(1,5).map(x=>'<a class="brief-card" href="'+storyUrl(x)+'"><h3>'+esc(x.title)+'</h3>'+cover(x)+'</a>').join('')||'<div class="brief-empty">जिल्ह्यातील महत्त्वाच्या बातम्या येथे दिसतील.</div>';
+  $('headlineBrief').innerHTML=list.slice(1,5).map(x=>'<a class="brief-card" href="'+storyUrl(x)+'"><h3>'+esc(x.title)+'</h3>'+cover(x)+'</a>').join('')||'<div class="brief-empty">जिल्ह्यातील महत्त्वाच्या बातम्या येथे दिसतील.</div>';
   const special=list.filter(x=>x.featured||x.category==='विशेष बातम्या'||x.category==='विशेष लेख');
   const specialStories=[...special,...list.filter(x=>!special.includes(x))].slice(0,3);
   $('specialList').innerHTML=specialStories.map(x=>'<a class="special-card" href="'+storyUrl(x)+'"><div class="special-story-copy"><span class="tag">'+esc(x.category||'विशेष')+'</span><h3>'+esc(x.title)+'</h3></div>'+cover(x)+'</a>').join('')||'<div class="brief-empty">विशेष बातम्या येथे प्रसिद्ध होतील.</div>';
-  $('latestGrid').innerHTML=list.slice(0,6).map(card).join('')||'<div class="empty-results">Admin मधून बातम्या प्रकाशित झाल्यावर येथे दिसतील.</div>';
+  $('latestGrid').innerHTML=featured.slice(0,6).map(card).join('')||'<div class="empty-results">Admin मधून बातम्या प्रकाशित झाल्यावर येथे दिसतील.</div>';
   $('districtGrid').innerHTML=(settings.districts||district).map(x=>'<a href="'+talukaUrl(x)+'">'+esc(x)+' →</a>').join('');
   const sectionCats=['क्राईम','राजकारण','शेती','विकास','शिक्षण','नोकरी','पर्यटन'].filter(cat=>list.some(p=>p.category===cat));
   // Use unique real stories to demonstrate the three-card layout while a section is short.
