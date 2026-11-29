@@ -36,7 +36,7 @@
  const info=p=>'<div class="post-mini-meta">'+esc(dateFmt(p.date))+'</div>';
  const subheading=p=>{const explicit=String(p.subheading||p.subtitle||'').trim();if(explicit)return explicit;const summary=String(p.summary||p.description||'').replace(/\s*\[…\]\s*$/,'').trim();if(!summary)return '';const first=summary.match(/^.*?[.!?।](?=\s|$)/u)?.[0]||summary;return first.length<=180?first:first.slice(0,180).replace(/\s+\S*$/u,'')+'…';};
  const card=p=>'<a class="news-card" href="'+storyUrl(p)+'">'+cover(p)+'<div class="category">'+esc(p.category||'बातमी')+'</div><h3>'+esc(p.title)+'</h3>'+(subheading(p)?'<p>'+esc(subheading(p))+'</p>':'')+info(p)+'</a>';
- const filter=(p,cat)=>!cat||cat==='मुख्यपृष्ठ'||cat==='धाराशिव ठळक बातम्या'||p.category===cat||(cat==='विशेष बातम्या'&&(p.featured||p.category==='विशेष लेख'))||(cat==='जिल्हा'&&(p.category==='जिल्हा'||(p.tags||[]).some(t=>district.includes(t))));
+ const filter=(p,cat)=>!cat||cat==='मुख्यपृष्ठ'||cat==='धाराशिव ठळक बातम्या'||p.category===cat||(cat==='जिल्हा'&&(p.category==='जिल्हा'||(p.tags||[]).some(t=>district.includes(t))));
  const inSearch=p=>!query||[p.title,p.summary,p.category,p.author,...(p.tags||[])].join(' ').toLocaleLowerCase('mr-IN').includes(query.toLocaleLowerCase('mr-IN'));
  function nav(){
   const menu=Array.isArray(layout.menu)&&layout.menu.length?layout.menu:categories;
@@ -85,10 +85,10 @@
   const p=latestCategory[0];
   $('heroGrid').innerHTML=p?'<a class="lead-card" href="'+storyUrl(p)+'">'+cover(p)+'<h2>'+esc(p.title)+'</h2>'+info(p)+'</a>':'<div class="front-empty"><span>धाराशिव टुडे</span><h2>जिल्ह्याच्या ताज्या बातम्या</h2><p>‘ताज्या बातम्या’ कॅटेगरीतील बातमी प्रकाशित झाल्यावर येथे दिसेल.</p><a href="'+ROOT+'admin/">बातमी प्रसिद्ध करा →</a></div>';
   $('headlineBrief').innerHTML=latestCategory.slice(1,5).map(x=>'<a class="brief-card" href="'+storyUrl(x)+'"><h3>'+esc(x.title)+'</h3>'+cover(x)+'</a>').join('')||'<div class="brief-empty">‘ताज्या बातम्या’ कॅटेगरीतील इतर बातम्या येथे दिसतील.</div>';
-  const special=list.filter(x=>x.featured||x.category==='विशेष बातम्या'||x.category==='विशेष लेख');
-  const specialStories=[...special,...list.filter(x=>!special.includes(x))].slice(0,3);
+  const specialStories=list.filter(x=>x.category==='विशेष बातम्या').slice(0,3);
   $('specialList').innerHTML=specialStories.map(x=>'<a class="special-card" href="'+storyUrl(x)+'"><div class="special-story-copy"><span class="tag">'+esc(x.category||'विशेष')+'</span><h3>'+esc(x.title)+'</h3></div>'+cover(x)+'</a>').join('')||'<div class="brief-empty">विशेष बातम्या येथे प्रसिद्ध होतील.</div>';
-  $('latestGrid').innerHTML=list.slice(0,6).map(card).join('')||'<div class="empty-results">Admin मधून बातम्या प्रकाशित झाल्यावर येथे दिसतील.</div>';
+  const frontSlugs=new Set([...latestCategory.slice(0,5),...specialStories].map(x=>x.slug));
+  $('latestGrid').innerHTML=list.filter(x=>!frontSlugs.has(x.slug)).slice(0,6).map(card).join('')||'<div class="empty-results">Admin मधून बातम्या प्रकाशित झाल्यावर येथे दिसतील.</div>';
   $('districtGrid').innerHTML=(settings.districts||district).map(x=>'<a href="'+talukaUrl(x)+'">'+esc(x)+' →</a>').join('');
   const sectionCats=['क्राईम','राजकारण','शेती','विकास','शिक्षण','नोकरी','पर्यटन'].filter(cat=>list.some(p=>p.category===cat));
   // Use unique real stories to demonstrate the three-card layout while a section is short.
@@ -119,7 +119,7 @@
   $('homeSections').hidden=true;$('listingSections').hidden=false;$('articleSection').hidden=true;
   const title=query?'शोध : '+query:cat||'ताज्या बातम्या';$('listingHeading').textContent=title;
   const exact=list.filter(p=>filter(p,cat)&&inSearch(p));
-  const fallback=!!cat&&cat!=='ताज्या बातम्या'&&!query&&exact.length===0;
+  const fallback=!!cat&&cat!=='ताज्या बातम्या'&&cat!=='विशेष बातम्या'&&!query&&exact.length===0;
   const rows=fallback?list.slice(0,9):exact;
   $('listingGrid').innerHTML=(fallback?'<p class="section-fallback-note">या विभागातील स्वतंत्र बातम्या उपलब्ध नसल्यामुळे इतर महत्त्वाच्या बातम्या दाखवत आहोत.</p>':'')+(rows.map(card).join('')||'<div class="empty-results">या विभागात अजून प्रकाशित बातम्या नाहीत.</div>');
   document.title=title+' | धाराशिव टुडे';
