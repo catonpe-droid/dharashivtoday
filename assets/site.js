@@ -36,7 +36,7 @@
  const info=p=>'<div class="post-mini-meta">'+esc(dateFmt(p.date))+'</div>';
  const subheading=p=>{const explicit=String(p.subheading||p.subtitle||'').trim();if(explicit)return explicit;const summary=String(p.summary||p.description||'').replace(/\s*\[…\]\s*$/,'').trim();if(!summary)return '';const first=summary.match(/^.*?[.!?।](?=\s|$)/u)?.[0]||summary;return first.length<=180?first:first.slice(0,180).replace(/\s+\S*$/u,'')+'…';};
  const card=p=>'<a class="news-card" href="'+storyUrl(p)+'">'+cover(p)+'<div class="category">'+esc(p.category||'बातमी')+'</div><h3>'+esc(p.title)+'</h3>'+(subheading(p)?'<p>'+esc(subheading(p))+'</p>':'')+info(p)+'</a>';
- const filter=(p,cat)=>!cat||cat==='मुख्यपृष्ठ'||cat==='धाराशिव ठळक बातम्या'||p.category===cat||(cat==='जिल्हा'&&(p.category==='जिल्हा'||(p.tags||[]).some(t=>district.includes(t))));
+ const filter=(p,cat)=>!cat||cat==='मुख्यपृष्ठ'||cat==='धाराशिव ठळक बातम्या'||p.category===cat;
  const inSearch=p=>!query||[p.title,p.summary,p.category,p.author,...(p.tags||[])].join(' ').toLocaleLowerCase('mr-IN').includes(query.toLocaleLowerCase('mr-IN'));
  function nav(){
   const menu=Array.isArray(layout.menu)&&layout.menu.length?layout.menu:categories;
@@ -91,19 +91,13 @@
   $('latestGrid').innerHTML=list.filter(x=>!frontSlugs.has(x.slug)).slice(0,6).map(card).join('')||'<div class="empty-results">Admin मधून बातम्या प्रकाशित झाल्यावर येथे दिसतील.</div>';
   $('districtGrid').innerHTML=(settings.districts||district).map(x=>'<a href="'+talukaUrl(x)+'">'+esc(x)+' →</a>').join('');
   const sectionCats=['क्राईम','राजकारण','शेती','विकास','शिक्षण','नोकरी','पर्यटन'].filter(cat=>list.some(p=>p.category===cat));
-  // Use unique real stories to demonstrate the three-card layout while a section is short.
-  // Supplementary stories are explicitly labeled with their actual category.
-  const reserved=new Set(sectionCats.flatMap(cat=>list.filter(p=>p.category===cat).slice(0,3).map(p=>p.slug)));
-  const supplemental=list.filter(p=>!reserved.has(p.slug));
-  const used=new Set();
-  const compactRow=(p,fallback)=>'<a class="topic-row" href="'+storyUrl(p)+'" title="'+esc(p.title)+'">'+cover(p)+'<span><strong>'+esc(p.title)+'</strong>'+(fallback?'<small class="topic-demo-label">इतर बातमी · '+esc(p.category||'बातमी')+'</small>':'')+'</span></a>';
-  const placeholder=()=>'<div class="topic-row topic-demo-empty"><span class="thumb" aria-hidden="true"><span class="placeholder">+</span></span><span><strong>नवीन बातमीसाठी जागा</strong><small>Demo · लवकरच</small></span></div>';
+  // Each topic displays only published stories assigned to its own category.
+  const compactRow=p=>'<a class="topic-row" href="'+storyUrl(p)+'" title="'+esc(p.title)+'">'+cover(p)+'<span><strong>'+esc(p.title)+'</strong></span></a>';
   const sectionHTML=cat=>{
    const relevant=list.filter(p=>p.category===cat);
    const chosen=relevant.slice(0,3);
-   for(const p of supplemental){if(chosen.length>=3)break;if(used.has(p.slug)||chosen.some(x=>x.slug===p.slug))continue;chosen.push(p);used.add(p.slug);}
    const more=categoryUrl(cat);
-   const rows=chosen.map((p,i)=>i===0?'<a class="topic-main" href="'+storyUrl(p)+'" title="'+esc(p.title)+'">'+cover(p)+'<strong>'+esc(p.title)+'</strong>'+'</a>':compactRow(p,p.category!==cat)).join('')+Array.from({length:Math.max(0,3-chosen.length)},placeholder).join('');
+   const rows=chosen.map((p,i)=>i===0?'<a class="topic-main" href="'+storyUrl(p)+'" title="'+esc(p.title)+'">'+cover(p)+'<strong>'+esc(p.title)+'</strong>'+'</a>':compactRow(p)).join('');
    return '<section class="topic-panel"><div class="topic-heading"><h3>'+esc(cat)+'</h3><span class="heading-line"></span><a class="view-more" href="'+more+'">View More →</a></div><div class="topic-stories">'+rows+'</div></section>';
   };
   const band=$('categoryBand');
@@ -119,9 +113,7 @@
   $('homeSections').hidden=true;$('listingSections').hidden=false;$('articleSection').hidden=true;
   const title=query?'शोध : '+query:cat||'ताज्या बातम्या';$('listingHeading').textContent=title;
   const exact=list.filter(p=>filter(p,cat)&&inSearch(p));
-  const fallback=!!cat&&cat!=='ताज्या बातम्या'&&cat!=='विशेष बातम्या'&&!query&&exact.length===0;
-  const rows=fallback?list.slice(0,9):exact;
-  $('listingGrid').innerHTML=(fallback?'<p class="section-fallback-note">या विभागातील स्वतंत्र बातम्या उपलब्ध नसल्यामुळे इतर महत्त्वाच्या बातम्या दाखवत आहोत.</p>':'')+(rows.map(card).join('')||'<div class="empty-results">या विभागात अजून प्रकाशित बातम्या नाहीत.</div>');
+  $('listingGrid').innerHTML=exact.map(card).join('')||'<div class="empty-results">या विभागात अजून प्रकाशित बातम्या नाहीत.</div>';
   document.title=title+' | धाराशिव टुडे';
  }
  function cleanHtml(raw){
