@@ -36,12 +36,16 @@
  const info=p=>'<div class="post-mini-meta">'+esc(dateFmt(p.date))+'</div>';
  const subheading=p=>{const explicit=String(p.subheading||p.subtitle||'').trim();if(explicit)return explicit;const summary=String(p.summary||p.description||'').replace(/\s*\[…\]\s*$/,'').trim();if(!summary)return '';const first=summary.match(/^.*?[.!?।](?=\s|$)/u)?.[0]||summary;return first.length<=180?first:first.slice(0,180).replace(/\s+\S*$/u,'')+'…';};
  const card=p=>'<a class="news-card" href="'+storyUrl(p)+'">'+cover(p)+'<div class="category">'+esc(p.category||'बातमी')+'</div><h3>'+esc(p.title)+'</h3>'+(subheading(p)?'<p>'+esc(subheading(p))+'</p>':'')+info(p)+'</a>';
- const filter=(p,cat)=>!cat||cat==='मुख्यपृष्ठ'||cat==='धाराशिव ठळक बातम्या'||p.category===cat;
+ // All editorial sections use exact Admin category membership, not title, tags or summary.
+ const isPublished=p=>!!(p&&p.slug&&p.title&&p.published!==false&&p.status!=='draft');
+ const categoryStories=(list,cat)=>list.filter(p=>isPublished(p)&&p.category===cat);
+ // Home, search and the explicitly mixed highlights feed are not editorial categories.
+ const listingStories=(list,cat)=>!cat||cat==='मुख्यपृष्ठ'||cat==='धाराशिव ठळक बातम्या'?list.filter(isPublished):categoryStories(list,cat);
  const inSearch=p=>!query||[p.title,p.summary,p.category,p.author,...(p.tags||[])].join(' ').toLocaleLowerCase('mr-IN').includes(query.toLocaleLowerCase('mr-IN'));
  function nav(){
   const menu=Array.isArray(layout.menu)&&layout.menu.length?layout.menu:categories;
-  $('navLinks').innerHTML=menu.map((cat,i)=>'<a data-category="'+esc(cat)+'" href="'+(i===0?ROOT:categoryUrl(cat))+'">'+(i===0?'<svg class="nav-home-icon" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#d60012" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9"/><path d="M10 21v-7h4v7"/></svg>':esc(cat))+'</a>').join('');
-  $('listingLinks').innerHTML=menu.slice(1).map(t=>'<a href="'+categoryUrl(t)+'">'+esc(t)+'</a>').join('');
+  $('navLinks').innerHTML=menu.map((cat,i)=>'<a data-category="'+esc(cat)+'" href="'+(cat==='मुख्यपृष्ठ'?ROOT:categoryUrl(cat))+'">'+(cat==='मुख्यपृष्ठ'?'<svg class="nav-home-icon" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#d60012" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9"/><path d="M10 21v-7h4v7"/></svg>':esc(cat))+'</a>').join('');
+  $('listingLinks').innerHTML=menu.filter(t=>t!=='मुख्यपृष्ठ').map(t=>'<a href="'+categoryUrl(t)+'">'+esc(t)+'</a>').join('');
  }
  function breaking(list){
   const latest=Array.isArray(list)?list:visible();
@@ -81,20 +85,20 @@
   }
  }
  function homepage(list){
-  const latestCategory=list.filter(x=>x.category==='ताज्या बातम्या');
+  const latestCategory=categoryStories(list,'ताज्या बातम्या');
   const p=latestCategory[0];
   $('heroGrid').innerHTML=p?'<a class="lead-card" href="'+storyUrl(p)+'">'+cover(p)+'<h2>'+esc(p.title)+'</h2>'+info(p)+'</a>':'<div class="front-empty"><span>धाराशिव टुडे</span><h2>जिल्ह्याच्या ताज्या बातम्या</h2><p>‘ताज्या बातम्या’ कॅटेगरीतील बातमी प्रकाशित झाल्यावर येथे दिसेल.</p><a href="'+ROOT+'admin/">बातमी प्रसिद्ध करा →</a></div>';
   $('headlineBrief').innerHTML=latestCategory.slice(1,5).map(x=>'<a class="brief-card" href="'+storyUrl(x)+'"><h3>'+esc(x.title)+'</h3>'+cover(x)+'</a>').join('')||'<div class="brief-empty">‘ताज्या बातम्या’ कॅटेगरीतील इतर बातम्या येथे दिसतील.</div>';
-  const specialStories=list.filter(x=>x.category==='विशेष बातम्या').slice(0,3);
+  const specialStories=categoryStories(list,'विशेष बातम्या').slice(0,3);
   $('specialList').innerHTML=specialStories.map(x=>'<a class="special-card" href="'+storyUrl(x)+'"><div class="special-story-copy"><span class="tag">'+esc(x.category||'विशेष')+'</span><h3>'+esc(x.title)+'</h3></div>'+cover(x)+'</a>').join('')||'<div class="brief-empty">विशेष बातम्या येथे प्रसिद्ध होतील.</div>';
   const frontSlugs=new Set([...latestCategory.slice(0,5),...specialStories].map(x=>x.slug));
   $('latestGrid').innerHTML=list.filter(x=>!frontSlugs.has(x.slug)).slice(0,6).map(card).join('')||'<div class="empty-results">Admin मधून बातम्या प्रकाशित झाल्यावर येथे दिसतील.</div>';
   $('districtGrid').innerHTML=(settings.districts||district).map(x=>'<a href="'+talukaUrl(x)+'">'+esc(x)+' →</a>').join('');
-  const sectionCats=['क्राईम','राजकारण','शेती','विकास','शिक्षण','नोकरी','पर्यटन'].filter(cat=>list.some(p=>p.category===cat));
+  const sectionCats=['क्राईम','राजकारण','शेती','विकास','शिक्षण','नोकरी','पर्यटन','जिल्हा','क्रीडा','मनोरंजन','विशेष लेख','संपादकीय'].filter(cat=>categoryStories(list,cat).length>0);
   // Each topic displays only published stories assigned to its own category.
   const compactRow=p=>'<a class="topic-row" href="'+storyUrl(p)+'" title="'+esc(p.title)+'">'+cover(p)+'<span><strong>'+esc(p.title)+'</strong></span></a>';
   const sectionHTML=cat=>{
-   const relevant=list.filter(p=>p.category===cat);
+   const relevant=categoryStories(list,cat);
    const chosen=relevant.slice(0,3);
    const more=categoryUrl(cat);
    const rows=chosen.map((p,i)=>i===0?'<a class="topic-main" href="'+storyUrl(p)+'" title="'+esc(p.title)+'">'+cover(p)+'<strong>'+esc(p.title)+'</strong>'+'</a>':compactRow(p)).join('');
@@ -112,7 +116,7 @@
  function listing(cat,list){
   $('homeSections').hidden=true;$('listingSections').hidden=false;$('articleSection').hidden=true;
   const title=cat?(query?cat+' — शोध : '+query:cat):(query?'शोध : '+query:'ताज्या बातम्या');$('listingHeading').textContent=title;
-  const exact=list.filter(p=>filter(p,cat)&&inSearch(p));
+  const exact=listingStories(list,cat).filter(inSearch);
   $('listingGrid').innerHTML=exact.map(card).join('')||'<div class="empty-results">या विभागात अजून प्रकाशित बातम्या नाहीत.</div>';
   document.title=title+' | धाराशिव टुडे';
  }
@@ -170,7 +174,7 @@
    +'<button class="share-option share-copy copy-news-link" type="button" aria-label="बातमीची लिंक कॉपी करा">'+iconSvg('copy')+'<span>लिंक कॉपी</span></button>'
    +(typeof navigator.share==='function'?'<button class="share-option share-native" type="button" aria-label="इतर ॲपवर शेअर करा">'+iconSvg('share')+'<span>Share</span></button>':'')
    +'</div><span class="share-status" aria-live="polite"></span></div>';
-  const related=list.filter(x=>x.slug!==slug).slice(0,6);
+  const related=categoryStories(list,p.category).filter(x=>x.slug!==slug).slice(0,6);
   const relatedHtml=related.map(x=>'<a class="related-story" href="'+storyUrl(x)+'">'+cover(x)+'<span>'+esc(x.title)+'</span></a>').join('');
   const main='<article class="article-main"><div class="article-kicker"><span class="article-category">'+esc(p.category||'बातमी')+'</span><span class="article-source-brand">DHARASHIV TODAY</span></div>'
    +'<h1>'+esc(p.title)+'</h1>'
