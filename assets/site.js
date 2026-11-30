@@ -21,8 +21,8 @@
  const talukaSlugs={"धाराशिव":"dharashiv","तुळजापूर":"tuljapur","कळंब":"kallam","भूम":"bhoom","परंडा":"paranda","वाशी":"washi","उमरगा":"umarga","लोहारा":"lohara"};
  const reverse=map=>Object.fromEntries(Object.entries(map).map(([label,slug])=>[slug,label]));
  const categoryLabels=reverse(categorySlugs),talukaLabels=reverse(talukaSlugs);
- const categoryUrl=label=>ROOT+'?category='+encodeURIComponent(Object.hasOwn(categorySlugs,label)?categorySlugs[label]:label);
- const talukaUrl=label=>Object.hasOwn(talukaSlugs,label)?ROOT+'?taluka='+talukaSlugs[label]:ROOT+'?q='+encodeURIComponent(label);
+ const categoryUrl=label=>Object.hasOwn(talukaSlugs,label)?ROOT+'?taluka='+talukaSlugs[label]:ROOT+'?category='+encodeURIComponent(Object.hasOwn(categorySlugs,label)?categorySlugs[label]:label);
+ const talukaUrl=label=>categoryUrl(label);
  const CHANNEL='UCgXmATfMB5qHTrwDBlcZNpA';
  const PLAYLIST='UU'+CHANNEL.slice(2);
  let stories=[],settings={},layout={},query='';
@@ -30,7 +30,7 @@
  const dateFmt=s=>{try{return new Intl.DateTimeFormat('mr-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(String(s).slice(0,10)+'T12:00:00+05:30'))}catch{return String(s||'')}};
  $('todayDate').textContent=new Intl.DateTimeFormat('mr-IN',{day:'numeric',month:'long',year:'numeric',weekday:'long',timeZone:'Asia/Kolkata'}).format(new Date());
  $('footerYear').textContent=new Date().getFullYear();
- const visible=()=>stories.filter(p=>p&&p.slug&&p.title&&p.published!==false&&p.status!=='draft').sort((a,b)=>String(b.date||b.updated||'').localeCompare(String(a.date||a.updated||'')));
+ const visible=()=>stories.filter(p=>p&&p.slug&&p.title&&p.published!==false&&p.status!=='draft').sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.updated||'').localeCompare(String(a.updated||'')));
  const image=(p,full=false)=>{const raw=String((!full&&p.thumbImage)||p.image||'');if(/^assets\/(?:uploads|branding)\/[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp)$/i.test(raw))return ROOT+raw;try{const u=new URL(raw);if(u.protocol==='https:'&&u.hostname==='dharashivlive.com'&&u.pathname.startsWith('/wp-content/uploads/')&&/\.(png|jpg|jpeg|webp)$/i.test(u.pathname))return u.href}catch{}return ''};
  const cover=p=>{const src=image(p,true);return '<span class="thumb">'+(src?'<img loading="lazy" decoding="async" src="'+esc(src)+'" alt="'+esc(p.title)+'">':'<span class="placeholder">धाराशिव टुडे</span>')+'</span>'};
  const info=p=>'<div class="post-mini-meta">'+esc(dateFmt(p.date))+'</div>';
@@ -111,7 +111,7 @@
  }
  function listing(cat,list){
   $('homeSections').hidden=true;$('listingSections').hidden=false;$('articleSection').hidden=true;
-  const title=query?'शोध : '+query:cat||'ताज्या बातम्या';$('listingHeading').textContent=title;
+  const title=cat?(query?cat+' — शोध : '+query:cat):(query?'शोध : '+query:'ताज्या बातम्या');$('listingHeading').textContent=title;
   const exact=list.filter(p=>filter(p,cat)&&inSearch(p));
   $('listingGrid').innerHTML=exact.map(card).join('')||'<div class="empty-results">या विभागात अजून प्रकाशित बातम्या नाहीत.</div>';
   document.title=title+' | धाराशिव टुडे';
@@ -197,10 +197,12 @@
   const list=visible(),params=new URLSearchParams(location.search);
   let slug=document.documentElement.dataset.story||params.get('article')||'';
   if(!slug){const m=location.pathname.match(/\/batmi\/([a-z0-9_-]+)\/?/i);if(m)slug=m[1]}
+  // Taluka navigation is an exact editorial category, never a full-text search.
   const taluka=params.get('taluka')||'';
-  query=params.get('q')||(Object.hasOwn(talukaLabels,taluka)?talukaLabels[taluka]:'');
+  query=params.get('q')||'';
   const rawCat=params.get('category')||'';
-  const cat=Object.hasOwn(categoryLabels,rawCat)?categoryLabels[rawCat]:rawCat;
+  const talukaCat=Object.hasOwn(talukaLabels,taluka)?talukaLabels[taluka]:Object.hasOwn(talukaSlugs,taluka)?taluka:'';
+  const cat=taluka?talukaCat||'अवैध तालुका':Object.hasOwn(categoryLabels,rawCat)?categoryLabels[rawCat]:Object.hasOwn(talukaLabels,rawCat)?talukaLabels[rawCat]:rawCat;
   if(rawCat&&Object.hasOwn(categorySlugs,rawCat)){params.set('category',categorySlugs[rawCat]);history.replaceState(history.state,'',location.pathname+'?'+params.toString()+location.hash);}
   $('searchInput').value=query;
   $('breadcrumb').hidden=!slug&&!cat&&!query;$('breadcrumb').innerHTML='<a href="'+ROOT+'">मुख्यपृष्ठ</a> / '+esc(cat|| (slug?'बातमी':'शोध'));
