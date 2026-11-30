@@ -11,7 +11,7 @@
   let workerURL='',workerMode=false,lastLoadError='';
   const connected=()=>workerMode||!!state.token;
   const $=id=>document.getElementById(id);
-  const state={token:'',news:[],newsSha:'',layout:{},layoutSha:'',activeSlug:'',filter:'all',selected:new Set(),busy:false,ready:false,photoUrl:''};
+  const state={token:'',news:[],newsSha:'',layout:{},layoutSha:'',activeSlug:'',filter:'all',selected:new Set(),busy:false,ready:false,photoUrl:'',galleryEntries:[]};
   const allowedSlug=/^[a-z0-9][a-z0-9_-]{2,95}$/;
   const defaultCategories=["ताज्या बातम्या","विशेष बातम्या","जिल्हा","क्राईम","राजकारण","शेती","विकास","शिक्षण","नोकरी","पर्यटन","क्रीडा","मनोरंजन","विशेष लेख","संपादकीय","धाराशिव","तुळजापूर","कळंब","भूम","परंडा","वाशी","उमरगा","लोहारा"];
   const busyButtons=['publish','draft','delete','bulk-delete','save-layout'];
@@ -22,7 +22,8 @@
   function setBusy(flag){
     state.busy=flag;
     for(const id of busyButtons){const node=$(id);if(node)node.disabled=flag||(id==='bulk-delete'&&!state.selected.size)}
-    for(const id of ['refresh','connect','disconnect','new','new-top']){const node=$(id);if(node)node.disabled=flag}
+    for(const id of ['refresh','connect','disconnect','new','new-top','photo','gallery']){const node=$(id);if(node)node.disabled=flag}
+    $('gallery-preview')?.querySelectorAll('button').forEach(button=>button.disabled=flag);
   }
   function decodeBase64(s){
     const bytes=Uint8Array.from(atob(String(s||'').replace(/\s/g,'')),x=>x.charCodeAt(0));
@@ -127,7 +128,23 @@
   function splitBody(text){
     return String(text||'').replace(/\r\n?/g,'\n').split(/\n\s*\n/g).map(x=>x.trim()).filter(Boolean);
   }
+  function gallerySrc(entry){return entry.file?entry.url:entry.path?SITE+entry.path:'';}
+  function renderGallery(){
+    const root=$('gallery-preview');if(!root)return;
+    root.replaceChildren();
+    const count=document.createElement('small');count.textContent=state.galleryEntries.length+' / 4 अतिरिक्त फोटो';root.append(count);
+    for(const entry of state.galleryEntries){
+      const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;margin:8px 0';
+      const img=document.createElement('img');img.src=gallerySrc(entry);img.alt='बातमीतील फोटो';img.style.cssText='width:80px;height:58px;object-fit:contain';
+      const label=document.createElement('span');label.textContent=entry.file?entry.file.name:'जतन केलेला फोटो';label.style.cssText='overflow-wrap:anywhere;flex:1';
+      const remove=document.createElement('button');remove.type='button';remove.className='btn mini';remove.textContent='काढा';remove.disabled=state.busy;
+      remove.addEventListener('click',()=>{if(state.busy)return;if(entry.file)URL.revokeObjectURL(entry.url);state.galleryEntries=state.galleryEntries.filter(x=>x!==entry);renderGallery()});
+      row.append(img,label,remove);root.append(row);
+    }
+  }
   function clearPhoto(){
+    for(const entry of state.galleryEntries)if(entry.file)URL.revokeObjectURL(entry.url);
+    state.galleryEntries=[];renderGallery();
     $('photo').value='';$('gallery').value='';
     if(state.photoUrl){URL.revokeObjectURL(state.photoUrl);state.photoUrl=''}
     $('cover-preview').classList.add('hidden');$('cover-preview').removeAttribute('src');
@@ -165,7 +182,9 @@
     $('type').value=item.type||'बातमी';$('video').value=item.videoUrl||item.video||'';
     $('seo-title').value=item.seoTitle||'';$('seo-description').value=item.seoDescription||'';$('seo-keywords').value=(item.seoKeywords||[]).join?.(', ')||'';
     window.DalalPro?.loadPost?.(item);
-    clearPhoto();const src=String(item.image||'');
+    clearPhoto();
+    state.galleryEntries=(Array.isArray(item.gallery)?item.gallery:[]).filter(path=>typeof path==='string'&&/^assets\/uploads\/[a-z0-9_.-]+\.(png|jpg|jpeg|webp)$/i.test(path)).map(path=>({path}));
+    renderGallery();const src=String(item.image||'');
     if(/^assets\/uploads\/[a-z0-9_.-]+\.(jpg|jpeg|png|webp)$/i.test(src)){
       $('cover-preview').src=SITE+src;$('cover-preview').classList.remove('hidden');
     } else if(/^https:\/\/dharashivlive\.com\/wp-content\/uploads\//i.test(src)){
@@ -283,15 +302,19 @@
       seoKeywords:[...new Set($('seo-keywords').value.split(',').map(x=>x.trim()).filter(Boolean))].slice(0,18),
       videoUrl:$('video').value.trim(),updated:new Date().toISOString()
     };
-    const files=[...$('gallery').files];
-    if(files.length>4)return message('बातमीतील जास्तीत जास्त ४ फोटो निवडा.','error');
+    const entries=[...state.galleryEntries];
+    if(entries.length>4)return message('बातमीतील जास्तीत जास्त ४ फोटो निवडा.','error');
     setBusy(true);message('बातमी जतन करत आहे…');
     try{
       const unique=Date.now().toString(36);
       if($('photo').files[0])item.image=await uploadPhoto($('photo').files[0],'assets/uploads/post-'+slug+'-'+unique+'.jpg');
-      if(files.length){
-        item.gallery=[];
-        for(let i=0;i<files.length;i++)item.gallery.push(await uploadPhoto(files[i],'assets/uploads/gallery-'+slug+'-'+unique+'-'+(i+1)+'.jpg'));
+      item.gallery=[];
+      for(let i=0;i<entries.length;i++){
+        const entry=entries[i];
+        if(entry.file){
+          message('अतिरिक्त फोटो अपलोड होत आहे ('+(i+1)+'/'+entries.length+')…');
+          item.gallery.push(await uploadPhoto(entry.file,'assets/uploads/gallery-'+slug+'-'+unique+'-'+(i+1)+'.jpg'));
+        }else item.gallery.push(entry.path);
       }
       if(old&&item.image!==old.image)delete item.thumbImage;
       const next=old?state.news.map(p=>p.slug===old.slug?item:p):[item,...state.news];
@@ -354,6 +377,9 @@
       root.appendChild(node);
     }
     window.DalalPro?.renderPreview?.(root);
+    for(const entry of state.galleryEntries){
+      const img=document.createElement('img');img.src=gallerySrc(entry);img.alt='अतिरिक्त फोटो';img.style.cssText='display:block;max-width:100%;height:auto;margin:12px auto';root.append(img);
+    }
     if(typeof d.showModal==='function')d.showModal();
   }
   function bind(){
@@ -409,6 +435,16 @@
       window.DalalPro?.clearCoverPath?.();
       if(state.photoUrl){URL.revokeObjectURL(state.photoUrl);state.photoUrl=''}
       if(e.target.files[0]){state.photoUrl=URL.createObjectURL(e.target.files[0]);$('cover-preview').src=state.photoUrl;$('cover-preview').classList.remove('hidden')}
+    });
+    $('gallery').addEventListener('change',e=>{
+      const selected=[...e.target.files];e.target.value='';
+      if(state.busy)return;
+      const valid=selected.filter(f=>/^image\/(png|jpeg|webp)$/.test(f.type)&&f.size<=15*1024*1024);
+      if(valid.length!==selected.length)return message('फोटो JPG, PNG किंवा WebP असावा आणि कमाल 15 MB असावा.','error');
+      const added=valid.filter((file,i)=>!state.galleryEntries.some(entry=>entry.file&&entry.file.name===file.name&&entry.file.size===file.size&&entry.file.lastModified===file.lastModified)&&!valid.slice(0,i).some(f=>f.name===file.name&&f.size===file.size&&f.lastModified===file.lastModified));
+      if(state.galleryEntries.length+added.length>4)return message('कमाल ४ अतिरिक्त फोटो. आणखी फोटो निवडण्यापूर्वी एखादा फोटो काढा.','error');
+      for(const file of added)state.galleryEntries.push({file,url:URL.createObjectURL(file)});
+      renderGallery();message(state.galleryEntries.length+' अतिरिक्त फोटो निवडले. Publish/Update करा.','success');
     });
     $('title').addEventListener('blur',()=>{if(!state.activeSlug)makeAutoSlug()});
     $('copy-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('current-url').href);message('✅ Live URL कॉपी झाली.','success')}catch(e){prompt('URL:', $('current-url').href)}});
