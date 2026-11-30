@@ -94,8 +94,8 @@
 <textarea id="body" rows="15" required class="plain-editor hidden" placeholder="बातमी लिहा. रिकामी ओळ म्हणजे नवीन परिच्छेद; ## मथळा म्हणजे उपशीर्षक."></textarea>
 <div class="rich-status"><span id="word-count">0 शब्द</span><div><button id="insert-photo" class="btn mini" type="button">📷 फोटो घाला</button><button id="toggle-editor" class="btn mini" type="button">HTML / Text</button></div></div>
 <small>Bold, Italic, मथळे, सूची, Blockquote, Links आणि फोटो. HTML सुरक्षित करून प्रकाशित केला जाईल.</small></div>
-   <div class="columns"><label class="field">मुख्य फोटो / Thumbnail<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"><button type="button" id="choose-cover" class="btn mini">▧ Media Library मधून निवडा</button><small>1200×630 JPG; आधीचा फोटो बदलायचा नसेल तर रिकामे ठेवा.</small></label><label class="field">बातमीतले फोटो (कमाल 4)<input id="gallery" type="file" accept="image/jpeg,image/png,image/webp" multiple><small>नवीन gallery निवडल्यास जुनी gallery बदलेल.</small></label></div>
-   <img class="cover-preview hidden" id="cover-preview" alt="मुख्य फोटोचे पूर्वावलोकन">
+   <div class="columns"><label class="field">मुख्य फोटो / Thumbnail<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"><button type="button" id="choose-cover" class="btn mini">▧ Media Library मधून निवडा</button><small>1200×630 JPG; आधीचा फोटो बदलायचा नसेल तर रिकामे ठेवा.</small></label><label class="field">बातमीतले फोटो (कमाल 4)<input id="gallery" type="file" accept="image/jpeg,image/png,image/webp" multiple><small>एकावेळी किंवा एक-एक करून ४ अतिरिक्त फोटो निवडा. जतन केलेले फोटो कायम राहतील; नको असल्यास काढा.</small></label></div>
+   <img class="cover-preview hidden" id="cover-preview" alt="मुख्य फोटोचे पूर्वावलोकन"><div id="gallery-preview" aria-live="polite"></div>
    <div class="columns"><label class="field">वाचन वेळ (मिनिटे)<input id="minutes" type="number" min="1" max="30" value="3"></label>
 <label class="field">बातमीचा प्रकार<select id="type"><option>बातमी</option><option>संपादकीय बातमी</option><option>विशेष लेख</option><option>संपादकीय लेख</option><option>मार्गदर्शक</option><option>मुलाखत</option><option>तपास अहवाल</option></select></label></div>
    <div class="columns"><label class="field">मूळ स्रोत<input id="source" maxlength="120"></label><label class="field">मूळ स्रोत लिंक<input id="source-url" type="url" placeholder="https://example.com"></label></div>
@@ -188,6 +188,6 @@
 <dialog id="preview-dialog" class="preview-dialog"><div class="dialog-head"><h2 id="preview-title"></h2><button class="btn mini" type="button" id="close-preview">✕</button></div><div id="preview-content"></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js" defer></script>
 <script src="./admin-login.js?v=7" defer></script>
-<script src="./admin.js?v=pageviews-3" defer></script>
+<script src="./admin.js?v=gallery-1" defer></script>
 <script src="./admin-pro.js?v=pageviews-3" defer></script>
 </body></html>
