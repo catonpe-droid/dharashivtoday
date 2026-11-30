@@ -127,7 +127,8 @@
    const el=document.createElement(n.tagName.toLowerCase());
    if(n.tagName==='A'){let u;try{u=new URL(n.getAttribute('href')||'')}catch{continue}if(!['https:','http:'].includes(u.protocol))continue;el.href=u.href;el.rel='noopener noreferrer nofollow';el.target='_blank'}
    if(n.tagName==='IMG'){const src=n.getAttribute('src')||'';let url;try{url=new URL(src,location.origin)}catch{continue}
-    if(url.origin!==location.origin||!url.pathname.startsWith(ROOT+'assets/uploads/'))continue;el.src=url.href;el.alt=(n.getAttribute('alt')||'').slice(0,150);el.loading='lazy';out.appendChild(el);continue}
+    const match=url.pathname.match(/^\/(?:dharashivtoday\/)?(assets\/uploads\/[a-z0-9_.-]+\.(?:png|jpg|jpeg|webp))$/i);
+    if(!match||!(url.origin===location.origin||url.origin==='https://catonpe-droid.github.io'||url.origin==='https://dharashivtoday.com'||url.origin==='https://www.dharashivtoday.com'))continue;el.src=new URL(ROOT+match[1],location.origin).href;el.alt=(n.getAttribute('alt')||'').slice(0,150);el.loading='lazy';out.appendChild(el);continue}
    copy(n,el);out.appendChild(el)
   }}copy(doc.body,dst);return dst.innerHTML;
  }
@@ -147,6 +148,17 @@
   document.title=(p.seoTitle||p.title)+' | धाराशिव टुडे';
   const body=Array.isArray(p.body)?p.body.join('\n\n'):String(p.body||'');
   const html=p.bodyHtml?cleanHtml(p.bodyHtml):body.split(/\n\s*\n/).filter(Boolean).map(par=>'<p>'+esc(par).replace(/\n/g,'<br>')+'</p>').join('');
+  // Gallery uploads are stored separately from the cover and rich-text body.
+  const usedImages=new Set([image(p,true)]);
+  const renderedBody=new DOMParser().parseFromString(html,'text/html');
+  for(const node of renderedBody.querySelectorAll('img[src]')){
+   try{usedImages.add(new URL(node.getAttribute('src'),location.origin).pathname)}catch{}
+  }
+  const gallery=(Array.isArray(p.gallery)?p.gallery:[]).map(path=>image({image:path},true)).filter(src=>{
+   if(!src||usedImages.has(src))return false;
+   usedImages.add(src);return true;
+  });
+  const galleryHtml=gallery.length?'<section class="article-gallery" aria-label="बातमीतील छायाचित्रे"><h2>बातमीतील छायाचित्रे</h2>'+gallery.map((src,i)=>'<figure class="article-figure"><img src="'+esc(src)+'" alt="'+esc(p.title+' — छायाचित्र '+(i+1))+'" loading="lazy" decoding="async"></figure>').join('')+'</section>':'';
   const shareUrl=new URL(storyUrl(p),location.origin).href;
   const shareTitle=p.title+' | धाराशिव टुडे';
   const shareStrip='<div class="social-share" aria-label="बातमी शेअर करा">'
@@ -165,7 +177,7 @@
    +'<div class="article-meta">'+iconSvg('share')+' <span>'+esc(dateFmt(p.date))+'</span> <span class="article-meta-dot">•</span> <span>'+esc(!p.author||/^(धाराशिव (?:टुडे|लाईव्ह)(?: न्यूज)? डेस्क)$/u.test(String(p.author).trim())?'धाराशिव टुडे डेस्क':p.author)+'</span></div>'
    +(subheading(p)?'<p class="article-intro">'+esc(subheading(p))+'</p>':'')
    +(image(p,true)?'<figure class="article-figure"><img src="'+esc(image(p,true))+'" alt="'+esc(p.title)+'" decoding="async"><figcaption>छायाचित्र : '+esc(p.imageCredit||p.source||'धाराशिव टुडे')+'</figcaption></figure>':'')
-   +'<div class="article-body">'+html+'</div>'
+   +'<div class="article-body">'+html+'</div>'+galleryHtml
    +(p.sourceUrl&&/^https:\/\/dharashivlive\.com\//.test(p.sourceUrl)?'<div class="source-credit">स्रोत : <a href="'+esc(p.sourceUrl)+'" target="_blank" rel="noopener noreferrer">धाराशिव लाईव्ह — मूळ बातमी</a> · '+esc(dateFmt(p.date))+'</div>':'')
    +'<div class="article-after"><span>ही बातमी उपयोगी वाटली? आपल्या मित्रांपर्यंत पोहोचवा.</span>'+shareStrip+'</div>'
    +'<a class="back-to-home" href="'+ROOT+'">'+iconSvg('home')+' मुख्यपृष्ठावर परत जा</a></article>';
