@@ -162,7 +162,7 @@
    if(!src||usedImages.has(src))return false;
    usedImages.add(src);return true;
   });
-  const galleryHtml=gallery.length?'<section class="article-gallery" aria-label="बातमीतील छायाचित्रे"><h2>बातमीतील छायाचित्रे</h2>'+gallery.map((src,i)=>'<figure class="article-figure"><img src="'+esc(src)+'" alt="'+esc(p.title+' — छायाचित्र '+(i+1))+'" loading="lazy" decoding="async"></figure>').join('')+'</section>':'';
+  const galleryHtml=gallery.length?'<section class="article-gallery" aria-label="बातमीतील छायाचित्रे">'+gallery.map((src,i)=>'<figure class="article-figure"><img src="'+esc(src)+'" alt="'+esc(p.title+' — छायाचित्र '+(i+1))+'" loading="lazy" decoding="async"></figure>').join('')+'</section>':'';
   const shareUrl=new URL(storyUrl(p),location.origin).href;
   const shareTitle=p.title+' | धाराशिव टुडे';
   const shareStrip='<div class="social-share" aria-label="बातमी शेअर करा">'
