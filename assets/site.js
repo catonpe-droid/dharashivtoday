@@ -118,15 +118,15 @@ function newsArchivePage(items,requested,link){
  const size=10,total=Math.max(1,Math.ceil(items.length/size));
  const parsed=Number(requested),page=Number.isSafeInteger(parsed)&&parsed>0?Math.min(parsed,total):1;
  const rows=items.slice((page-1)*size,page*size);
- if(total<=1)return {rows,nav:'',page};
+ if(!items.length)return {rows,nav:'',page};
  const button=(n,label,rel='')=>'<a href="'+esc(link(n))+'"'+(rel?' rel="'+rel+'"':'')+'>'+label+'</a>';
  const numbers=[...new Set([1,total,...Array.from({length:5},(_,i)=>page+i-2).filter(n=>n>=1&&n<=total)])].sort((a,b)=>a-b);
- let nav='<nav class="news-archive-pagination" aria-label="बातम्यांची पृष्ठे">';
+ let nav='<div class="news-archive-pagination" role="navigation" aria-label="बातम्यांची पृष्ठे">';
  if(page>1)nav+=button(page-1,'‹ मागील','prev');
  numbers.forEach((n,i)=>{if(i&&n>numbers[i-1]+1)nav+='<span aria-hidden="true">…</span>';nav+=n===page?'<span aria-current="page">'+n+'</span>':button(n,n);});
  if(page<total)nav+=button(page+1,'पुढील ›','next');
- nav+='</nav>';
- if(!document.getElementById('news-archive-pagination-style')){const style=document.createElement('style');style.id='news-archive-pagination-style';style.textContent='.news-archive-pagination{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:24px 0;padding:12px 0;background:transparent!important;border:0!important;grid-column:1/-1}.news-archive-pagination a,.news-archive-pagination span[aria-current]{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;padding:5px 12px;border:1px solid #b6b6b6;border-radius:5px;color:inherit;text-decoration:none;font-weight:700;box-sizing:border-box}.news-archive-pagination span[aria-current]{background:#b71922;color:#fff;border-color:#b71922}.news-archive-pagination a:hover,.news-archive-pagination a:focus-visible{outline:2px solid #b71922;outline-offset:2px}';document.head.appendChild(style);}
+ nav+='<span class="news-archive-count">पृष्ठ '+page+' / '+total+' · एकूण '+items.length+' बातम्या</span></div>';
+ if(!document.getElementById('news-archive-pagination-style')){const style=document.createElement('style');style.id='news-archive-pagination-style';style.textContent='.news-archive-pagination{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:24px 0;padding:12px 0;background:transparent!important;border:0!important;grid-column:1/-1}.news-archive-pagination a,.news-archive-pagination span[aria-current]{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;padding:5px 12px;border:1px solid #b6b6b6;border-radius:5px;color:inherit;text-decoration:none;font-weight:700;box-sizing:border-box}.news-archive-pagination span[aria-current]{background:#b71922;color:#fff;border-color:#b71922}.news-archive-count{flex-basis:100%;text-align:center;font-size:13px;opacity:.8;margin-top:4px}.news-archive-pagination a:hover,.news-archive-pagination a:focus-visible{outline:2px solid #b71922;outline-offset:2px}';document.head.appendChild(style);}
  return {rows,nav,page};
 }
 function newsArchiveQueryLink(n){const u=new URL(location.href);if(n===1)u.searchParams.delete('newsPage');else u.searchParams.set('newsPage',String(n));return u.pathname+u.search+u.hash;}
