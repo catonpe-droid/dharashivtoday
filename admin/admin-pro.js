@@ -105,6 +105,9 @@ function plainText(){
 }
 function loadPost(item){
  active=item||null;coverPath='';
+ if(quill&&plain&&item?.bodyHtml&&item.bodyHtml.includes('dt-inline-video')){
+  plain=false;$('body').classList.add('hidden');$('rich-toolbar').classList.remove('hidden');$('rich-editor').classList.remove('hidden');$('body').required=false;$('editor-mode').textContent='Rich Text Editor';
+ }
  if(quill&&!plain){
   if(item?.bodyHtml)quill.clipboard.dangerouslyPasteHTML(cleanHtml(item.bodyHtml),'silent');
   else quill.setText(Array.isArray(item?.body)?item.body.join('\n\n'):text(item?.body||''),'silent');
