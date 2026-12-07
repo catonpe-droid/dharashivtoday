@@ -7,6 +7,61 @@ const SITE=CMS.getSite();
 let quill=null,plain=false,active=null,coverPath='',mediaMode='cover',extraMedia=[],mediaSha='',uploaded=[],initDone=false,brandLogoPath='';
 const text=(value)=>String(value??'');
 const imagePattern=/^assets\/uploads\/[a-z0-9_.-]+\.(?:png|jpg|jpeg|webp)$/i;
+const validVideoId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id);
+function youtubeId(raw){
+ try{
+  const u=new URL(String(raw||'').trim());
+  if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.port)return '';
+  const host=u.hostname.toLowerCase(),parts=u.pathname.split('/').filter(Boolean);
+  let id='';
+  if(host==='youtu.be'&&parts.length===1)id=parts[0];
+  else if(['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com'].includes(host)){
+   if(u.pathname==='/watch')id=u.searchParams.get('v')||'';
+   else if(parts.length===2&&['shorts','embed','live','v'].includes(parts[0]))id=parts[1];
+  }
+  return validVideoId(id)?id:'';
+ }catch{return ''}
+}
+function videoPlayer(id){
+ const box=document.createElement('div');box.className='dt-inline-video-player';box.style.cssText='width:100%;max-width:100%;aspect-ratio:16/9;margin:20px 0;background:#111;border-radius:8px;overflow:hidden';
+ const frame=document.createElement('iframe');frame.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1';frame.title='YouTube व्हिडिओ';frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';frame.allow='accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';frame.allowFullscreen=true;frame.style.cssText='display:block;width:100%;height:100%;border:0';
+ box.append(frame);
+ const fallback=document.createElement('a');fallback.href='https://www.youtube.com/watch?v='+id;fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.textContent='▶ YouTube वर पहा';fallback.style.cssText='display:block;margin:-10px 0 20px;font-size:14px;color:#b00012';
+ const wrapper=document.createElement('div');wrapper.append(box,fallback);return wrapper;
+}
+function marker(id){
+ const el=document.createElement('div');el.className='dt-inline-video';el.setAttribute('data-youtube-id',id);return el;
+}
+function registerVideo(){
+ const BlockEmbed=Quill.import('blots/block/embed');
+ class InlineVideo extends BlockEmbed{
+  static create(id){
+   const node=super.create();
+   if(!validVideoId(id))return node;
+   node.setAttribute('data-youtube-id',id);node.setAttribute('contenteditable','false');
+   node.textContent='▶ YouTube व्हिडिओ • '+id+' (Preview मध्ये पाहा)';
+   node.style.cssText='display:block;padding:18px;margin:12px 0;background:#f4f5f7;border:1px solid #d5d8de;border-radius:8px;color:#ad0013;font-weight:700';
+   return node;
+  }
+  static value(node){return node.getAttribute('data-youtube-id')||''}
+  html(){const id=InlineVideo.value(this.domNode);return validVideoId(id)?marker(id).outerHTML:''}
+ }
+ InlineVideo.blotName='dtvideo';InlineVideo.tagName='DIV';InlineVideo.className='dt-inline-video';
+ Quill.register(InlineVideo,true);
+}
+function insertVideo(){
+ if(!quill||plain)return CMS.status('व्हिडिओ जोडण्यासाठी Rich Text Editor वापरा.','error');
+ const selection=quill.getSelection(true);
+ const value=window.prompt('YouTube व्हिडिओची लिंक पेस्ट करा (Video / Shorts / Live)',$('video').value.trim());
+ if(value===null)return;
+ const id=youtubeId(value);
+ if(!id)return CMS.status('कृपया योग्य YouTube व्हिडिओ लिंक द्या.','error');
+ const at=Math.min(selection?.index??Math.max(0,quill.getLength()-1),Math.max(0,quill.getLength()-1));
+ quill.insertEmbed(at,'dtvideo',id,'user');
+ quill.setSelection(Math.min(at+1,quill.getLength()-1),0,'silent');
+ quill.focus();plainText();
+ CMS.status('व्हिडिओ जोडला. Preview मध्ये प्ले करून पाहा.','success');
+}
 function cleanHtml(html){
  const doc=new DOMParser().parseFromString(text(html),'text/html');
  const allow=new Set(['P','BR','B','STRONG','EM','I','U','S','H2','H3','BLOCKQUOTE','OL','UL','LI','A','IMG','PRE','CODE']);
@@ -16,6 +71,9 @@ function cleanHtml(html){
   for(const node of [...source.childNodes]){
    if(node.nodeType===Node.TEXT_NODE){parent.append(document.createTextNode((node.textContent||'').replace(/[\u00a0\u202f\u2007]/g,' ')));continue}
    if(node.nodeType!==Node.ELEMENT_NODE)continue;
+   if(node.tagName==='DIV'&&node.classList.contains('dt-inline-video')){
+    const id=node.getAttribute('data-youtube-id');if(validVideoId(id))parent.append(marker(id));continue;
+   }
    if(refuse.has(node.tagName))continue;
    if(!allow.has(node.tagName)){build(node,parent);continue}
    if(node.tagName==='IMG'){
@@ -65,7 +123,10 @@ function initEditor(){
   $('editor-mode').textContent='Text Editor (fallback)';return;
  }
  try{
- quill=new Quill('#rich-editor',{theme:'snow',modules:{toolbar:'#rich-toolbar'},formats:['header','bold','italic','underline','strike','list','blockquote','link','image']});
+ registerVideo();
+ quill=new Quill('#rich-editor',{theme:'snow',modules:{toolbar:'#rich-toolbar'},formats:['header','bold','italic','underline','strike','list','blockquote','link','image','dtvideo']});
+ const Delta=Quill.import('delta');
+ quill.clipboard.addMatcher('div.dt-inline-video',(node)=>{const id=node.getAttribute('data-youtube-id');return validVideoId(id)?new Delta().insert({dtvideo:id}):new Delta()});
  $('body').required=false;
  $('body').classList.add('hidden');
  quill.on('text-change',()=>{plainText();updateSEO()});
@@ -79,6 +140,7 @@ function initEditor(){
 }
 function toggleEditor(){
  if(!quill)return;
+ if(!plain&&quill.root.querySelector('.dt-inline-video'))return CMS.status('व्हिडिओ असलेली बातमी Rich Text Editor मध्येच संपादित करा.','error');
  plainText();
  plain=!plain;
  $('body').classList.toggle('hidden',!plain);
@@ -273,7 +335,8 @@ function renderPreview(root){
  const html=getRichHTML();if(!html)return;
  for(const child of [...root.children].slice(1))child.remove();
  const rich=document.createElement('div');rich.className='dn-admin-preview-rich';
- rich.innerHTML=html;root.append(rich);
+ rich.innerHTML=html;for(const node of rich.querySelectorAll('.dt-inline-video[data-youtube-id]')){const id=node.getAttribute('data-youtube-id');if(validVideoId(id))node.replaceWith(videoPlayer(id));else node.remove()}
+ root.append(rich);
 }
 function init(){
  if(initDone)return;initDone=true;
@@ -285,6 +348,8 @@ function init(){
  $('media-upload').addEventListener('click',uploadMedia);
  $('choose-cover').addEventListener('click',()=>openMedia('cover'));
  $('insert-photo').addEventListener('click',()=>openMedia('insert'));
+ $('insert-video').addEventListener('mousedown',e=>e.preventDefault());
+ $('insert-video').addEventListener('click',insertVideo);
  $('dashboard-refresh').addEventListener('click',()=>dashboard(CMS.getNews()));
  $('logo-width').addEventListener('input',()=>$('logo-width-label').textContent=$('logo-width').value);
  $('upload-brand-logo').addEventListener('click',async()=>{

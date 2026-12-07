@@ -92,8 +92,8 @@
 <button type="button" class="ql-clean" aria-label="Clear formatting"></button></div>
 <div id="rich-editor" aria-label="बातमी लेखन"></div>
 <textarea id="body" rows="15" required class="plain-editor hidden" placeholder="बातमी लिहा. रिकामी ओळ म्हणजे नवीन परिच्छेद; ## मथळा म्हणजे उपशीर्षक."></textarea>
-<div class="rich-status"><span id="word-count">0 शब्द</span><div><button id="insert-photo" class="btn mini" type="button">📷 फोटो घाला</button><button id="toggle-editor" class="btn mini" type="button">HTML / Text</button></div></div>
-<small>Bold, Italic, मथळे, सूची, Blockquote, Links आणि फोटो. HTML सुरक्षित करून प्रकाशित केला जाईल.</small></div>
+<div class="rich-status"><span id="word-count">0 शब्द</span><div><button id="insert-photo" class="btn mini" type="button">📷 फोटो घाला</button><button id="insert-video" class="btn mini" type="button" title="कर्सर असलेल्या ठिकाणी YouTube व्हिडिओ जोडा">▶ व्हिडिओ घाला</button><button id="toggle-editor" class="btn mini" type="button">HTML / Text</button></div></div>
+<small>Bold, Italic, मथळे, सूची, Blockquote, Links, फोटो आणि व्हिडिओ. जिथे व्हिडिओ हवा तिथे कर्सर ठेवा आणि ‘व्हिडिओ घाला’ दाबा. Preview मध्ये व्हिडिओ पाहता येईल. HTML सुरक्षित करून प्रकाशित केला जाईल.</small></div>
    <div class="columns"><label class="field">मुख्य फोटो / Thumbnail<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"><button type="button" id="choose-cover" class="btn mini">▧ Media Library मधून निवडा</button><small>1200×630 JPG; आधीचा फोटो बदलायचा नसेल तर रिकामे ठेवा.</small></label><label class="field">बातमीतले फोटो (कमाल 4)<input id="gallery" type="file" accept="image/jpeg,image/png,image/webp" multiple><small>एकावेळी किंवा एक-एक करून ४ अतिरिक्त फोटो निवडा. जतन केलेले फोटो कायम राहतील; नको असल्यास काढा.</small></label></div>
    <img class="cover-preview hidden" id="cover-preview" alt="मुख्य फोटोचे पूर्वावलोकन"><div id="gallery-preview" aria-live="polite"></div>
    <div class="columns"><label class="field">वाचन वेळ (मिनिटे)<input id="minutes" type="number" min="1" max="30" value="3"></label>
@@ -189,5 +189,5 @@
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js" defer></script>
 <script src="./admin-login.js?v=7" defer></script>
 <script src="./admin.js?v=gallery-1" defer></script>
-<script src="./admin-pro.js?v=pageviews-3" defer></script>
+<script src="./admin-pro.js?v=inline-video-20261207" defer></script>
 </body></html>

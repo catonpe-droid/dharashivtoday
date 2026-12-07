@@ -139,13 +139,23 @@ function newsArchiveQueryLink(n){const u=new URL(location.href);if(n===1)u.searc
   $('listingGrid').innerHTML=(paged.rows.map(card).join('')||'<div class="empty-results">या विभागात अजून प्रकाशित बातम्या नाहीत.</div>')+paged.nav;
   document.title=title+' | धाराशिव टुडे';
  }
+ const validVideoId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id);
+function videoPlayer(id){
+ const box=document.createElement('div');box.className='dt-inline-video-player';box.style.cssText='width:100%;max-width:100%;aspect-ratio:16/9;margin:20px 0;background:#111;border-radius:8px;overflow:hidden';
+ const frame=document.createElement('iframe');frame.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1';frame.title='YouTube व्हिडिओ';frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';frame.allow='accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';frame.allowFullscreen=true;frame.style.cssText='display:block;width:100%;height:100%;border:0';
+ box.append(frame);
+ const fallback=document.createElement('a');fallback.href='https://www.youtube.com/watch?v='+id;fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.textContent='▶ YouTube वर पहा';fallback.style.cssText='display:block;margin:-10px 0 20px;font-size:14px;color:#b00012';
+ const wrapper=document.createElement('div');wrapper.append(box,fallback);return wrapper;
+}
  function cleanHtml(raw){
   const doc=new DOMParser().parseFromString(String(raw||''),'text/html');
   const allowed=new Set(['P','BR','B','STRONG','H2','H3','I','EM','U','S','OL','UL','LI','BLOCKQUOTE','A','IMG']);
   const refuse=new Set(['SCRIPT','STYLE','IFRAME','SVG','FORM','INPUT','OBJECT','BUTTON','LINK','META','EMBED']);
   const dst=document.createElement('div');
   function copy(root,out){for(const n of [...root.childNodes]){
-   if(n.nodeType===3){out.appendChild(document.createTextNode(n.textContent));continue}if(n.nodeType!==1||refuse.has(n.tagName))continue;
+   if(n.nodeType===3){out.appendChild(document.createTextNode(n.textContent));continue}if(n.nodeType!==1)continue;
+   if(n.tagName==='DIV'&&n.classList.contains('dt-inline-video')){const id=n.getAttribute('data-youtube-id');if(validVideoId(id))out.appendChild(videoPlayer(id));continue}
+   if(refuse.has(n.tagName))continue;
    if(!allowed.has(n.tagName)){copy(n,out);continue}
    const el=document.createElement(n.tagName.toLowerCase());
    if(n.tagName==='A'){let u;try{u=new URL(n.getAttribute('href')||'')}catch{continue}if(!['https:','http:'].includes(u.protocol))continue;el.href=u.href;el.rel='noopener noreferrer nofollow';el.target='_blank'}
