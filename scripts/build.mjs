@@ -11,6 +11,23 @@ fs.rmSync(output,{recursive:true,force:true});fs.mkdirSync(output,{recursive:tru
 for(const item of ['assets','admin','data','about-us','contact-us','privacy-policy','terms-and-conditions','disclaimer','editorial-policy','index.html'])fs.cpSync(item,path.join(output,item),{recursive:true});
 function adaptFiles(dir){for(const ent of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,ent.name);if(ent.isDirectory())adaptFiles(p);else if(/\.(html|js|css|json)$/.test(p))fs.writeFileSync(p,adapt(fs.readFileSync(p,'utf8')));}}
 adaptFiles(output);
+// Google AdSense: inject into every public HTML page, including the template
+ // used to generate articles. Keep the newsroom admin free of ad scripts.
+const adsense='<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9844475303913936" crossorigin="anonymous"></script>';
+function addAdSense(dir){
+ for(const ent of fs.readdirSync(dir,{withFileTypes:true})){
+  const p=path.join(dir,ent.name);
+  if(ent.isDirectory()){
+   if(p!==path.join(output,'admin'))addAdSense(p);
+  }else if(/\.html$/i.test(ent.name)){
+   const h=fs.readFileSync(p,'utf8');
+   if(!h.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js')&&/<\/head\s*>/i.test(h)){
+    fs.writeFileSync(p,h.replace(/<\/head\s*>/i,()=>adsense+'\n</head>'));
+   }
+  }
+ }
+}
+addAdSense(output);
 const write=(p,s)=>{const f=path.join(output,p);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,s)};
 const source=fs.readFileSync(path.join(output,'index.html'),'utf8');
 const list=JSON.parse(fs.readFileSync('data/news.json','utf8')).filter(p=>p&&p.published!==false&&p.status!=='draft');
